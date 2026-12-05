@@ -6,13 +6,34 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
+
+def _env_bool(name, default=False):
+	val = os.getenv(name)
+	if val is None or val == '':
+		return default
+	return val.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _normalize_base_url(raw):
+	cleaned = (raw or '').strip().lstrip('/')
+	if cleaned and not cleaned.endswith('/'):
+		cleaned += '/'
+	return cleaned
+
+
+BASE_URL = _normalize_base_url(os.getenv('BASE_URL', 'insacog/'))
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = eval(os.getenv('DEBUG'))
+DEBUG = _env_bool('DEBUG', default=False)
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+	h.strip()
+	for h in os.getenv('ALLOWED_HOSTS', 'research.nibmg.ac.in,localhost,127.0.0.1,host.docker.internal,backend,nginx').split(',')
+	if h.strip()
+]
 
 # Application definition
 DEFAULT_APPS = [
@@ -79,7 +100,7 @@ CHANNEL_LAYERS = {
 	"default": {
 		"BACKEND": "channels_redis.core.RedisChannelLayer",
 		"CONFIG": {
-			"hosts": [(os.getenv('CELERY_BROKER_NAME'), os.getenv('CELERY_BROKER_PORT'))],
+			"hosts": [(os.getenv('CELERY_BROKER_NAME', 'redis'), int(os.getenv('CELERY_BROKER_PORT', '6379')))],
 		},
 	},
 }
@@ -88,7 +109,7 @@ CHANNEL_LAYERS = {
 DATABASES = {
 	'default': {
 		'ENGINE': 'django.db.backends.sqlite3',
-		'NAME': BASE_DIR / 'media' / 'database' / 'db.sqlite3',
+		'NAME': Path(os.getenv('DJANGO_DB_PATH', str(BASE_DIR / 'media' / 'database' / 'db.sqlite3'))),
 	}
 }
 
@@ -110,19 +131,37 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # Internationalization
-LANGUAGE_CODE   = os.getenv('LANGUAGE_CODE')
-TIME_ZONE       = os.getenv('TIME_ZONE')
-USE_I18N        = os.getenv('USE_I18N')
-USE_L10N        = os.getenv('USE_L10N')
-USE_TZ          = os.getenv('USE_TZ')
+LANGUAGE_CODE   = os.getenv('LANGUAGE_CODE', 'en-us')
+TIME_ZONE       = os.getenv('TIME_ZONE', 'Asia/Kolkata')
+USE_I18N        = _env_bool('USE_I18N', default=True)
+USE_L10N        = _env_bool('USE_L10N', default=True)
+USE_TZ          = _env_bool('USE_TZ', default=True)
 
 # Static files (CSS, JavaScript, Images)
 STATIC_ROOT     = os.path.join(BASE_DIR, 'static')
-STATIC_URL      = f"/{os.getenv('BASE_URL')}static/"
+STATIC_URL      = f"/{BASE_URL}static/"
 
 # Media files (CSS, JavaScript, Images)
 MEDIA_ROOT      = os.path.join(BASE_DIR, 'media')
-MEDIA_URL       = f"/{os.getenv('BASE_URL')}media/"
+MEDIA_URL       = f"/{BASE_URL}media/"
+
+# Reverse proxy & sub-route cookie scoping
+COOKIE_PATH = os.getenv('COOKIE_PATH', f"/{BASE_URL}" if BASE_URL else '/')
+COOKIE_SECURE = _env_bool('COOKIE_SECURE', default=not DEBUG)
+SESSION_COOKIE_PATH = COOKIE_PATH
+CSRF_COOKIE_PATH = COOKIE_PATH
+SESSION_COOKIE_SECURE = COOKIE_SECURE
+CSRF_COOKIE_SECURE = COOKIE_SECURE
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+CSRF_TRUSTED_ORIGINS = [
+	h.strip()
+	for h in os.getenv('CSRF_TRUSTED_ORIGINS', 'research.nibmg.ac.in,localhost,127.0.0.1,host.docker.internal').split(',')
+	if h.strip()
+]
 
 #Test Zone
 REMOTE_ROOT     = os.getenv('REMOTE_ROOT')
@@ -135,18 +174,17 @@ AUTH_USER_MODEL = 'accounts.Accounts'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Cross Origin Resource Sharing
-CORS_ORIGIN_ALLOW_ALL = True
+CORS_ORIGIN_ALLOW_ALL = _env_bool('CORS_ORIGIN_ALLOW_ALL', default=DEBUG)
 CORS_ALLOW_CREDENTIALS = True
-# CORS_ORIGIN_WHITELIST = [
-#     'http://localhost:3030',
-# ]
-# CORS_ORIGIN_REGEX_WHITELIST = [
-#     'http://localhost:3030',
-# ]
+CORS_ALLOWED_ORIGINS = [
+	o.strip()
+	for o in os.getenv('CORS_ALLOWED_ORIGINS', 'https://research.nibmg.ac.in').split(',')
+	if o.strip()
+]
 
 # Celery Settings
-CELERY_BROKER_URL           = f"redis://{ os.getenv('CELERY_BROKER_NAME') }:{ os.getenv('CELERY_BROKER_PORT') }"
-CELERY_RESULT_BACKEND       = os.getenv('CELERY_RESULT_BACKEND')
+CELERY_BROKER_URL           = f"redis://{os.getenv('CELERY_BROKER_NAME', 'redis')}:{os.getenv('CELERY_BROKER_PORT', '6379')}"
+CELERY_RESULT_BACKEND       = os.getenv('CELERY_RESULT_BACKEND', 'django-db')
 CELERY_ACCEPT_CONTENT       = ['application/json']
 CELERY_TASK_SERIALIZER      = 'json'
 CELERY_RESULT_SERIALIZER    = 'json'

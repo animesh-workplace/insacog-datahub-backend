@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.conf import settings
 from django.utils import timezone
 from rest_framework.response import Response
 from django.contrib.auth import get_user_model
@@ -64,7 +65,15 @@ class LoginAPIView(generics.CreateAPIView):
 				response = Response(serializer.object)
 				if(api_settings.JWT_AUTH_COOKIE):
 					expiration = (timezone.now() + api_settings.JWT_EXPIRATION_DELTA)
-					response.set_cookie(api_settings.JWT_AUTH_COOKIE, token, expires=expiration, httponly=False, secure=False)
+					response.set_cookie(
+						api_settings.JWT_AUTH_COOKIE,
+						token,
+						expires=expiration,
+						path=settings.SESSION_COOKIE_PATH,
+						httponly=False,
+						secure=settings.SESSION_COOKIE_SECURE,
+						samesite=settings.SESSION_COOKIE_SAMESITE,
+					)
 					return response
 			return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 		return Response({'message': 'Already Authenticated'}, status=status.HTTP_400_BAD_REQUEST)

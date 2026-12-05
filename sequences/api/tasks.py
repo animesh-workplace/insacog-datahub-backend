@@ -311,7 +311,7 @@ def send_email_upload(user_info):
     account = Account(credentials, auth_flow_type='authorization')
     if(account.is_authenticated):
         message = account.new_message()
-        if(eval(os.getenv('DEBUG'))):
+        if(settings.DEBUG):
             message.to.add(['aks1@nibmg.ac.in'])
             message.subject = '🗣️|📤 Upload Info [ INSACOG TestHub ]'
         else:
@@ -360,7 +360,7 @@ def send_email_success(workflow_info):
         message1 = account.new_message()
         message2 = account.new_message()
         message1.to.add(['aks1@nibmg.ac.in'])
-        if(eval(os.getenv('DEBUG'))):
+        if(settings.DEBUG):
             message2.to.add(['animesh.workplace@gmail.com'])
             message1.subject = '🗣️|📦 Report v2 [ INSACOG TestHub ]'
             message2.subject = '🗣️|📦 Report v2 [ INSACOG TestHub ]'
@@ -472,7 +472,7 @@ def send_email_error(workflow_info):
     if(account.is_authenticated):
         message = account.new_message()
         message.to.add(['aks1@nibmg.ac.in'])
-        if(eval(os.getenv('DEBUG'))):
+        if(settings.DEBUG):
             message.subject = f"☠️🆘☠️ Error Information [ INSACOG TestHub ]"
         else:
             message.subject = f"☠️🆘☠️ Error Information [ INSACOG DataHub ]"

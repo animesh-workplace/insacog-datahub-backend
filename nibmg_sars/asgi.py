@@ -32,7 +32,7 @@ application = ProtocolTypeRouter({
 			JWTAuthMiddleware(
 					URLRouter(
 							[
-								re_path(os.getenv('BASE_URL'), URLRouter([
+								re_path(settings.BASE_URL, URLRouter([
 									re_path(r'^wsa/backend/$', BackendConsumer.as_asgi(), name='backend-consumer'),
                                     re_path(r'^wsa/frontend/$', FrontendConsumer.as_asgi(), name='frontend-consumer'),
 									re_path(r'^wsa/queryhub/$', QueryHubConsumer.as_asgi(), name='queryhub-consumer'),
